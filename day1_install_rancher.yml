@@ -14,7 +14,7 @@
 
   - name: Configure VIP on eth0
     community.general.nmcli:
-      conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      conn_name: "cloud-init eth0"
       method4: auto
       type: ethernet
       ip4:
