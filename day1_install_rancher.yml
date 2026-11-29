@@ -1,11 +1,36 @@
 ---
+- name: "Assign Default Config before applying k3s"
+  hosts: application_rancher
+  tasks:
+  - name: Install Required Packages
+    community.general.zypper:
+      name:
+      - python3-rpm
+      - k3s-install
+      - k3s-selinux
+      state: present
+    become: true
+    when: inventory_hostname in groups[k3s_ansible_cluster_group]
+
+  - name: Configure VIP on eth0
+    community.general.nmcli:
+      conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      type: ethernet
+      ip4:
+      - "{{ ansible_facts['default_ipv4']['address'] }}/24"
+      - "{{ k3s_api_endpoint_ip }}"
+      state: present
+    when: inventory_hostname in groups[k3s_ansible_server_group]
+  - fail:
+
 - name: "Install Postgres Database"
   hosts: type_postgresdb:&application_rancher
   vars:
     day1_deploy_podman_postgres_os_user: "{{ postgres_os_user }}"
+    day1_deploy_podman_postgres_database_vip_ip: "{{ postgres_database_vip_ip }}"
     day1_deploy_podman_postgres_container_name: postgresdb
-    day1_deploy_podman_postgres_container_memory: 4096
-    day1_deploy_podman_postgres_container_cpu: 3
+    day1_deploy_podman_postgres_container_memory: "{{ postgres_database_memory }}"
+    day1_deploy_podman_postgres_container_cpu: "{{ postgres_database_cpu }}"
     day1_deploy_podman_postgres_container_directory: /var/lib/containers
     day1_deploy_podman_postgres_container_volume_name: postgres_data
     day1_deploy_podman_postgres_container_network_name: nw_postgres
@@ -19,29 +44,6 @@
   - role: day1_deploy_podman_postgres 
 
 
-- name: "Assign Default Config before applying k3s"
-  hosts: function_k3s:&application_rancher
-  tasks:
-  - name: Install Required Packages
-    community.general.zypper:
-      name: 
-      - python3-rpm
-      - k3s-install
-      - k3s-selinux
-      state: present
-    become: true
-
-  - name: Configure VIP on eth0
-    community.general.nmcli:
-      conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}"
-      type: ethernet
-      ip4:
-      - "{{ ansible_facts['default_ipv4']['address'] }}/24"
-      - "10.10.22.10/24"
-      state: present
-    when: inventory_hostname in groups[k3s_ansible_server_group]
-
-
 - name: "Import kube cluster playbook"
   ansible.builtin.import_playbook: k3s.orchestration.site
   vars: 
@@ -52,13 +54,12 @@
     #k3s general
     k3s_version: "{{ k3s_version_nr }}"
     token: "{{ k3s_api_token }}"
-    api_endpoint: "{{ hostvars[groups['type_controller'][0]]['ansible_facts']['default_ipv4']['address'] }}"
+    api_endpoint: "{{ k3s_api_endpoint }}"
     api_port: 6443
     
     #database settings
     use_external_database: true
-    external_database_ip: "{{ hostvars[groups['type_postgresdb'][0]]['ansible_facts']['default_ipv4']['address'] }}"
-    extra_server_args: "--datastore-endpoint=postgres://{{ postgres_database_user }}:{{ postgres_database_pass | urlencode | replace('%', '%%') }}@{{ external_database_ip }}:{{ postgres_database_port }}/{{ postgres_database_name }}"
+    extra_server_args: "--datastore-endpoint=postgres://{{ postgres_database_user }}:{{ postgres_database_pass | urlencode | replace('%', '%%') }}@{{ postgres_database_vip }}:{{ postgres_database_port }}/{{ postgres_database_name }}"
     
     #firewall
     manage_firewall: true
