@@ -20,8 +20,17 @@
       - "{{ ansible_facts['default_ipv4']['address'] }}/24"
       - "{{ k3s_api_endpoint_ip }}/24"
       state: present
+      conn_reload: true
     become: true
     when: inventory_hostname in groups[k3s_controller_group]
+
+  - name: Activate network connection
+    community.general.nmcli:
+      conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      state: up
+    become: true
+    when: inventory_hostname in groups[k3s_controller_group]
+
   - fail:
 
 - name: "Install Postgres Database"
