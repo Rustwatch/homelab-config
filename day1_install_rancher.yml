@@ -19,7 +19,7 @@
   - role: day1_deploy_podman_postgres 
 
 
-- name: "Install Postgres Database"
+- name: "Assign Default Config before applying k3s"
   hosts: function_k3s:&application_rancher
   tasks:
   - name: Install Required Packages
@@ -31,20 +31,38 @@
       state: present
     become: true
 
+  - name: Configure VIP on eth0
+    community.general.nmcli:
+      conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      type: ethernet
+      ip4:
+      - "{{ ansible_facts['default_ipv4']['address'] }}/24"
+      - "10.10.22.10/24"
+      state: present
+    when: inventory_hostname in groups[k3s_ansible_server_group]
+
+
 - name: "Import kube cluster playbook"
   ansible.builtin.import_playbook: k3s.orchestration.site
   vars: 
     k3s_ansible_cluster_group: "function_k3s"
     k3s_ansible_server_group: "type_controller"
     k3s_ansible_agent_group: "type_agent"
+
+    #k3s general
+    k3s_version: "{{ k3s_version_nr }}"
+    token: "{{ k3s_api_token }}"
+    api_endpoint: "{{ hostvars[groups['type_controller'][0]]['ansible_facts']['default_ipv4']['address'] }}"
+    api_port: 6443
+    
+    #database settings
     use_external_database: true
     external_database_ip: "{{ hostvars[groups['type_postgresdb'][0]]['ansible_facts']['default_ipv4']['address'] }}"
     extra_server_args: "--datastore-endpoint=postgres://{{ postgres_database_user }}:{{ postgres_database_pass | urlencode | replace('%', '%%') }}@{{ external_database_ip }}:{{ postgres_database_port }}/{{ postgres_database_name }}"
-    api_endpoint: "{{ hostvars[groups['type_controller'][0]]['ansible_facts']['default_ipv4']['address'] }}"
-    ansible_user: "sysautomation"
-    ansible_host_key_checking: false
-    k3s_version: "{{ k3s_version_nr }}"
-    token: "{{ k3s_api_token }}"
+    
+    #firewall
+    manage_firewall: true
+
 
 - name: "Install Rancher on Controller"
   hosts: type_controller
