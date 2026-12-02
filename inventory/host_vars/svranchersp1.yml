@@ -148,3 +148,33 @@
   "virtiofs": []
   "vm_id": 103
   "watchdog": []
+"server":
+  "cpu_cores": 2
+  "disks":
+  - "datastore_id": "local-lvm"
+    "filesystem": "xfs"
+    "interface": "scsi0"
+    "mount_point": "/"
+    "size": 40
+  - "datastore_id": "local-lvm"
+    "filesystem": "ext4"
+    "interface": "scsi1"
+    "mount_point": "/var/lib/rancher"
+    "size": 16
+  "dns":
+    "domain": "server.tech.home.arpa"
+    "servers":
+    - "10.10.22.1"
+  "memory_mb": 4096
+  "network":
+    "address": "10.10.22.119/24"
+    "bridge": "vmbr0"
+    "gateway": "10.10.22.1"
+    "vlan_id": 22
+  "tags":
+  - "provider_terraform"
+  - "os_suseLeap"
+  - "application_rancher"
+  - "type_controller"
+  - "function_k3s"
+  "vm_id": 103
