@@ -148,3 +148,35 @@
   "virtiofs": []
   "vm_id": 102
   "watchdog": []
+"server":
+  "cpu_cores": 3
+  "disks":
+  - "datastore_id": "local-lvm"
+    "filesystem": "xfs"
+    "interface": "scsi0"
+    "mount_point": "/"
+    "size": 40
+  - "datastore_id": "local-lvm"
+    "filesystem": "ext4"
+    "interface": "scsi1"
+    "mount_point": "/var/lib/containers"
+    "size": 16
+  "dns":
+    "domain": "server.tech.home.arpa"
+    "servers":
+    - "10.10.22.1"
+  "memory_mb": 4096
+  "network":
+    "address": "10.10.22.118/24"
+    "bridge": "vmbr0"
+    "gateway": "10.10.22.1"
+    "vips":
+    - "10.10.22.30/24"
+    "vlan_id": 22
+  "tags":
+  - "provider_terraform"
+  - "os_suseLeap"
+  - "application_rancher"
+  - "type_postgresdb"
+  - "mode_primary"
+  "vm_id": 102
