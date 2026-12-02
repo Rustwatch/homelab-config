@@ -12,19 +12,6 @@
     become: true
     when: inventory_hostname in groups[k3s_cluster_group]
 
-  - name: Configure VIP on eth0
-    community.general.nmcli:
-      conn_name: "cloud-init eth0"
-      method4: auto
-      type: ethernet
-      ip4:
-      - "{{ k3s_api_endpoint_ip }}/24"
-      state: present
-    become: true
-    when: inventory_hostname in groups[k3s_controller_group]
-
-  - fail:
-
 - name: "Install Postgres Database"
   hosts: type_postgresdb:&application_rancher
   vars:
