@@ -171,7 +171,8 @@
     "bridge": "vmbr0"
     "gateway": "10.10.22.1"
     "vips":
-    - "10.10.22.30/24"
+    - "ip": "10.10.22.30/24"
+      "name": "vrancherdb"
     "vlan_id": 22
   "tags":
   - "provider_terraform"
